@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3D Periodic Table</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #00b4db, #0083b0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 5px 15px rgba(0, 180, 219, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            backdrop-filter: blur(5px);
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn.active {
+            background: linear-gradient(to right, #00b4db, #0083b0);
+            box-shadow: 0 5px 15px rgba(0, 180, 219, 0.4);
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+        }
+
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+        }
+
+        .periodic-table {
+            display: grid;
+            grid-template-columns: repeat(18, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            gap: 8px;
+            margin: 0 auto;
+            max-width: 1200px;
+            margin-bottom: 40px;
+        }
+
+        .element {
+            padding: 10px 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            font-weight: 600;
+            position: relative;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: 2px solid transparent;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 70px;
+        }
+
+        .element:hover {
+            transform: scale(1.1);
+            z-index: 10;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .element-number {
+            font-size: 0.8rem;
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            opacity: 0.8;
+        }
+
+        .element-symbol {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+
+        .element-name {
+            font-size: 0.7rem;
+            opacity: 0.9;
+        }
+
+        .element-mass {
+            font-size: 0.7rem;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        /* Element categories */
+        .alkali-metal { background-color: #ff6b6b; }
+        .alkaline-earth { background-color: #ffd166; }
+        .transition-metal { background-color: #06d6a0; }
+        .basic-metal { background-color: #118ab2; }
+        .semimetal { background-color: #073b4c; color: white; }
+        .nonmetal { background-color: #ef476f; }
+        .halogen { background-color: #7209b7; }
+        .noble-gas { background-color: #560bad; }
+        .lanthanide { background-color: #f15bb5; }
+        .actinide { background-color: #00bbf9; }
+
+        /* Blank spaces */
+        .blank {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            cursor: default;
+        }
+
+        .blank:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            width: 90%;
+            max-width: 1200px;
+            max-height: 90vh;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 20px 30px;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .modal-close:hover {
+            color: #ff6b6b;
+            transform: rotate(90deg);
+        }
+
+        .modal-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .modal-left {
+            flex: 1;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-right {
+            flex: 1;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .atom-container {
+            width: 100%;
+            height: 300px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .atom {
+            width: 150px;
+            height: 150px;
+            position: relative;
+        }
+
+        .nucleus {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, #ff6b6b, #ff0000);
+            border-radius: 50%;
+            box-shadow: 0 0 30px #ff0000;
+        }
+
+        .orbit {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+        }
+
+        .electron {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #00b4db;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00b4db;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .element-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .info-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #00b4db;
+        }
+
+        .info-label {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #00b4db;
+        }
+
+        .chart {
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            gap: 10px;
+        }
+
+        .bar {
+            width: 40px;
+            background: linear-gradient(to top, #00b4db, #0083b0);
+            border-radius: 5px 5px 0 0;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .bar:hover {
+            transform: scale(1.05);
+        }
+
+        .bar-label {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .bar-value {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .discovery-info {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 1200px) {
+            .periodic-table {
+                grid-template-columns: repeat(18, 1fr);
+                gap: 5px;
+            }
+            
+            .element {
+                min-height: 60px;
+                padding: 8px 3px;
+            }
+            
+            .element-symbol {
+                font-size: 1.2rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .modal-content {
+                flex-direction: column;
+                overflow-y: auto;
+            }
+            
+            .modal-left, .modal-right {
+                flex: none;
+            }
+            
+            .periodic-table {
+                grid-template-columns: repeat(9, 1fr);
+                grid-template-rows: repeat(20, 1fr);
+                max-width: 600px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-atom"></i> Interactive 3D Periodic Table</h1>
+            <p class="subtitle">Explore the building blocks of our universe. Click on any element to view its 3D atomic structure, properties, and detailed information.</p>
+        </header>
+
+        <div class="controls">
+            <button class="btn active" data-filter="all">All Elements</button>
+            <button class="btn" data-filter="metal">Metals</button>
+            <button class="btn" data-filter="nonmetal">Non-Metals</button>
+            <button class="btn" data-filter="noble">Noble Gases</button>
+            <button class="btn" data-filter="radioactive">Radioactive</button>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color alkali-metal"></div>
+                <span>Alkali Metals</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color alkaline-earth"></div>
+                <span>Alkaline Earth</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color transition-metal"></div>
+                <span>Transition Metals</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color basic-metal"></div>
+                <span>Basic Metals</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color semimetal"></div>
+                <span>Metalloids</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color nonmetal"></div>
+                <span>Non-Metals</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color halogen"></div>
+                <span>Halogens</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color noble-gas"></div>
+                <span>Noble Gases</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color lanthanide"></div>
+                <span>Lanthanides</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color actinide"></div>
+                <span>Actinides</span>
+            </div>
+        </div>
+
+        <div class="periodic-table" id="periodicTable">
+            <!-- Elements will be dynamically generated here -->
+        </div>
+
+        <footer>
+            <p>Interactive Periodic Table with 3D Visualization | Data sourced from scientific resources</p>
+            <p>Hover over elements for details | Click to explore atomic structure</p>
+        </footer>
+    </div>
+
+    <!-- Modal for element details -->
+    <div class="modal-overlay" id="elementModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span id="modalElementSymbol"></span>
+                    <span id="modalElementName"></span>
+                </div>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-content">
+                <div class="modal-left">
+                    <div class="atom-container">
+                        <div class="atom" id="atomModel">
+                            <!-- 3D Atom will be dynamically generated here -->
+                        </div>
+                    </div>
+                    
+                    <div class="element-info">
+                        <div class="info-item">
+                            <div class="info-label">Atomic Number</div>
+                            <div class="info-value" id="infoAtomicNumber"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Atomic Mass</div>
+                            <div class="info-value" id="infoAtomicMass"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Electronegativity</div>
+                            <div class="info-value" id="infoElectronegativity"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Electron Affinity</div>
+                            <div class="info-value" id="infoElectronAffinity"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Density</div>
+                            <div class="info-value" id="infoDensity"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Melting Point</div>
+                            <div class="info-value" id="infoMeltingPoint"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Boiling Point</div>
+                            <div class="info-value" id="infoBoilingPoint"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Atomic Radius</div>
+                            <div class="info-value" id="infoAtomicRadius"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Oxidation States</div>
+                            <div class="info-value" id="infoOxidationStates"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Electron Configuration</div>
+                            <div class="info-value" id="infoElectronConfig"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Category</div>
+                            <div class="info-value" id="infoCategory"></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Phase at STP</div>
+                            <div class="info-value" id="infoPhase"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="discovery-info">
+                        <h3>Discovery Information</h3>
+                        <p id="infoDiscovery"></p>
+                        <p id="infoNamedBy"></p>
+                    </div>
+                </div>
+                
+                <div class="modal-right">
+                    <div class="chart-container">
+                        <div class="chart-title">Element Properties Comparison</div>
+                        <div class="chart" id="propertyChart">
+                            <!-- Chart will be dynamically generated here -->
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <div class="chart-title">Uses & Applications</div>
+                        <p id="infoUses" style="margin-top: 10px; line-height: 1.6;"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Periodic Table Data
+        const elements = [
+            // Period 1
+            { number: 1, symbol: "H", name: "Hydrogen", mass: 1.008, category: "nonmetal", electronegativity: 2.20, affinity: 72.8, density: 0.0899, melt: -259.16, boil: -252.87, radius: 53, oxidation: "+1, -1", config: "1s¹", phase: "Gas", discovery: "1766", namedBy: "Henry Cavendish", uses: "Used in ammonia production, petroleum refining, and as a rocket fuel. Essential for hydrogen fuel cells." },
+            { number: 2, symbol: "He", name: "Helium", mass: 4.0026, category: "noble-gas", electronegativity: null, affinity: 0, density: 0.1785, melt: -272.20, boil: -268.93, radius: 31, oxidation: "0", config: "1s²", phase: "Gas", discovery: "1868", namedBy: "Pierre Janssen", uses: "Used in cryogenics, deep-sea diving, balloons, and as a cooling medium for nuclear reactors." },
+            
+            // Period 2
+            { number: 3, symbol: "Li", name: "Lithium", mass: 6.94, category: "alkali-metal", electronegativity: 0.98, affinity: 59.6, density: 0.534, melt: 180.54, boil: 1342, radius: 167, oxidation: "+1", config: "[He] 2s¹", phase: "Solid", discovery: "1817", namedBy: "Johan August Arfwedson", uses: "Used in batteries, ceramics, glass, lubricating greases, and psychiatric medication." },
+            { number: 4, symbol: "Be", name: "Beryllium", mass: 9.0122, category: "alkaline-earth", electronegativity: 1.57, affinity: 0, density: 1.85, melt: 1287, boil: 2469, radius: 112, oxidation: "+2", config: "[He] 2s²", phase: "Solid", discovery: "1797", namedBy: "Louis-Nicolas Vauquelin", uses: "Used in aerospace components, X-ray windows, and as an alloying agent in copper." },
+            { number: 5, symbol: "B", name: "Boron", mass: 10.81, category: "semimetal", electronegativity: 2.04, affinity: 26.7, density: 2.34, melt: 2076, boil: 3927, radius: 87, oxidation: "+3", config: "[He] 2s² 2p¹", phase: "Solid", discovery: "1808", namedBy: "Joseph Louis Gay-Lussac", uses: "Used in fiberglass, ceramics, detergents, and as a semiconductor dopant." },
+            { number: 6, symbol: "C", name: "Carbon", mass: 12.011, category: "nonmetal", electronegativity: 2.55, affinity: 153.9, density: 2.267, melt: 3550, boil: 3825, radius: 67, oxidation: "+4, +2, -4", config: "[He] 2s² 2p²", phase: "Solid", discovery: "Ancient", namedBy: "Known since ancient times", uses: "Basis of all organic life. Used in steel production, filters, and as graphite in pencils." },
+            { number: 7, symbol: "N", name: "Nitrogen", mass: 14.007, category: "nonmetal", electronegativity: 3.04, affinity: 7, density: 1.251, melt: -210.01, boil: -195.79, radius: 56, oxidation: "+5, +4, +3, +2, +1, -1, -2, -3", config: "[He] 2s² 2p³", phase: "Gas", discovery: "1772", namedBy: "Daniel Rutherford", uses: "Used in fertilizer production, as a refrigerant, and in the manufacture of ammonia." },
+            { number: 8, symbol: "O", name: "Oxygen", mass: 15.999, category: "nonmetal", electronegativity: 3.44, affinity: 141, density: 1.429, melt: -218.79, boil: -182.95, radius: 48, oxidation: "-2", config: "[He] 2s² 2p?", phase: "Gas", discovery: "1774", namedBy: "Joseph Priestley", uses: "Essential for respiration. Used in steel production, water treatment, and medical applications." },
+            { number: 9, symbol: "F", name: "Fluorine", mass: 18.998, category: "halogen", electronegativity: 3.98, affinity: 328, density: 1.696, melt: -219.67, boil: -188.11, radius: 42, oxidation: "-1", config: "[He] 2s² 2p?", phase: "Gas", discovery: "1886", namedBy: "Henri Moissan", uses: "Used in toothpaste, Teflon, refrigerants, and uranium processing." },
+            { number: 10, symbol: "Ne", name: "Neon", mass: 20.180, category: "noble-gas", electronegativity: null, affinity: 0, density: 0.9002, melt: -248.59, boil: -246.08, radius: 38, oxidation: "0", config: "[He] 2s² 2p?", phase: "Gas", discovery: "1898", namedBy: "William Ramsay", uses: "Used in advertising signs, high-voltage indicators, and cryogenic refrigeration." },
+            
+            // Period 3
+            { number: 11, symbol: "Na", name: "Sodium", mass: 22.990, category: "alkali-metal", electronegativity: 0.93, affinity: 52.8, density: 0.968, melt: 97.72, boil: 883, radius: 190, oxidation: "+1", config: "[Ne] 3s¹", phase: "Solid", discovery: "1807", namedBy: "Humphry Davy", uses: "Used in streetlights, as a heat transfer agent in nuclear reactors, and in sodium vapor lamps." },
+            { number: 12, symbol: "Mg", name: "Magnesium", mass: 24.305, category: "alkaline-earth", electronegativity: 1.31, affinity: 0, density: 1.738, melt: 650, boil: 1090, radius: 145, oxidation: "+2", config: "[Ne] 3s²", phase: "Solid", discovery: "1755", namedBy: "Joseph Black", uses: "Used in alloys for aircraft, cars, and electronics. Also used in flares and fireworks." },
+            { number: 13, symbol: "Al", name: "Aluminum", mass: 26.982, category: "basic-metal", electronegativity: 1.61, affinity: 42.5, density: 2.70, melt: 660.32, boil: 2519, radius: 118, oxidation: "+3", config: "[Ne] 3s² 3p¹", phase: "Solid", discovery: "1825", namedBy: "Hans Christian Ørsted", uses: "Used in aircraft construction, packaging, electrical transmission lines, and construction materials." },
+            { number: 14, symbol: "Si", name: "Silicon", mass: 28.085, category: "semimetal", electronegativity: 1.90, affinity: 133.6, density: 2.33, melt: 1414, boil: 3265, radius: 111, oxidation: "+4, +2, -4", config: "[Ne] 3s² 3p²", phase: "Solid", discovery: "1824", namedBy: "Jöns Jacob Berzelius", uses: "Essential for electronics. Used in solar cells, glass, cement, and semiconductors." },
+            { number: 15, symbol: "P", name: "Phosphorus", mass: 30.974, category: "nonmetal", electronegativity: 2.19, affinity: 72, density: 1.82, melt: 44.15, boil: 280.5, radius: 98, oxidation: "+5, +3, -3", config: "[Ne] 3s² 3p³", phase: "Solid", discovery: "1669", namedBy: "Hennig Brand", uses: "Used in fertilizers, detergents, pesticides, and matches." },
+            { number: 16, symbol: "S", name: "Sulfur", mass: 32.06, category: "nonmetal", electronegativity: 2.58, affinity: 200, density: 2.07, melt: 115.21, boil: 444.72, radius: 88, oxidation: "+6, +4, -2", config: "[Ne] 3s² 3p?", phase: "Solid", discovery: "Ancient", namedBy: "Known since ancient times", uses: "Used in fertilizers, gunpowder, matches, insecticides, and fungicides." },
+            { number: 17, symbol: "Cl", name: "Chlorine", mass: 35.45, category: "halogen", electronegativity: 3.16, affinity: 349, density: 3.214, melt: -101.5, boil: -34.04, radius: 79, oxidation: "+7, +5, +1, -1", config: "[Ne] 3s² 3p?", phase: "Gas", discovery: "1774", namedBy: "Carl Wilhelm Scheele", uses: "Used in water purification, disinfectants, and in the production of many organic compounds." },
+            { number: 18, symbol: "Ar", name: "Argon", mass: 39.948, category: "noble-gas", electronegativity: null, affinity: 0, density: 1.784, melt: -189.34, boil: -185.85, radius: 71, oxidation: "0", config: "[Ne] 3s² 3p?", phase: "Gas", discovery: "1894", namedBy: "Lord Rayleigh", uses: "Used in lighting, welding, and as an inert atmosphere for growing silicon crystals." },
+            
+            // Add more elements as needed...
+            // For brevity, I'm showing a subset. The full table would have all 118 elements.
+        ];
+
+        // Additional elements for demonstration
+        const additionalElements = [
+            { number: 19, symbol: "K", name: "Potassium", mass: 39.098, category: "alkali-metal", electronegativity: 0.82, affinity: 48.4, density: 0.856, melt: 63.38, boil: 759, radius: 243, oxidation: "+1", config: "[Ar] 4s¹", phase: "Solid", discovery: "1807", namedBy: "Humphry Davy", uses: "Essential for nerve function. Used in fertilizers, soaps, and as a heat transfer medium." },
+            { number: 20, symbol: "Ca", name: "Calcium", mass: 40.078, category: "alkaline-earth", electronegativity: 1.00, affinity: 2.37, density: 1.55, melt: 842, boil: 1484, radius: 194, oxidation: "+2", config: "[Ar] 4s²", phase: "Solid", discovery: "1808", namedBy: "Humphry Davy", uses: "Essential for bones and teeth. Used in cement, plaster, and as a reducing agent." },
+            { number: 26, symbol: "Fe", name: "Iron", mass: 55.845, category: "transition-metal", electronegativity: 1.83, affinity: 15.7, density: 7.874, melt: 1538, boil: 2861, radius: 126, oxidation: "+2, +3", config: "[Ar] 4s² 3d?", phase: "Solid", discovery: "Ancient", namedBy: "Known since ancient times", uses: "Most used metal. Used in steel production, machinery, and construction." },
+            { number: 29, symbol: "Cu", name: "Copper", mass: 63.546, category: "transition-metal", electronegativity: 1.90, affinity: 119.2, density: 8.96, melt: 1084.62, boil: 2562, radius: 128, oxidation: "+1, +2", config: "[Ar] 4s¹ 3d¹?", phase: "Solid", discovery: "Ancient", namedBy: "Known since ancient times", uses: "Used in electrical wiring, plumbing, coins, and as a conductor." },
+            { number: 47, symbol: "Ag", name: "Silver", mass: 107.87, category: "transition-metal", electronegativity: 1.93, affinity: 125.6, density: 10.49, melt: 961.78, boil: 2162, radius: 144, oxidation: "+1", config: "[Kr] 5s¹ 4d¹?", phase: "Solid", discovery: "Ancient", namedBy: "Known since ancient times", uses: "Used in jewelry, silverware, electronics, and photographic films." },
+            { number: 79, symbol: "Au", name: "Gold", mass: 196.97, category: "transition-metal", electronegativity: 2.54, affinity: 222.8, density: 19.30, melt: 1064.18, boil: 2856, radius: 144, oxidation: "+1, +3", config: "[Xe] 6s¹ 4f¹? 5d¹?", phase: "Solid", discovery: "Ancient", namedBy: "Known since ancient times", uses: "Used in jewelry, electronics, dentistry, and as a monetary standard." },
+            { number: 92, symbol: "U", name: "Uranium", mass: 238.03, category: "actinide", electronegativity: 1.38, affinity: 0, density: 19.05, melt: 1135, boil: 4131, radius: 138, oxidation: "+3, +4, +5, +6", config: "[Rn] 7s² 5f³ 6d¹", phase: "Solid", discovery: "1789", namedBy: "Martin Heinrich Klaproth", uses: "Used as nuclear fuel in power plants and in nuclear weapons." }
+        ];
+
+        // Add additional elements to the main array
+        elements.push(...additionalElements);
+
+        // Element positions in the periodic table (simplified layout)
+        const elementPositions = {
+            1: { row: 1, col: 1 },
+            2: { row: 1, col: 18 },
+            3: { row: 2, col: 1 },
+            4: { row: 2, col: 2 },
+            5: { row: 2, col: 13 },
+            6: { row: 2, col: 14 },
+            7: { row: 2, col: 15 },
+            8: { row: 2, col: 16 },
+            9: { row: 2, col: 17 },
+            10: { row: 2, col: 18 },
+            11: { row: 3, col: 1 },
+            12: { row: 3, col: 2 },
+            13: { row: 3, col: 13 },
+            14: { row: 3, col: 14 },
+            15: { row: 3, col: 15 },
+            16: { row: 3, col: 16 },
+            17: { row: 3, col: 17 },
+            18: { row: 3, col: 18 },
+            19: { row: 4, col: 1 },
+            20: { row: 4, col:
